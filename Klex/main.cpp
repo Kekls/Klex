@@ -38,4 +38,19 @@ add if xD
 --- NOTES ---
 PARSER::numberNode & identifierNode print -> maybe shorten?
 PARSER::parseComparison -> think abaut the relativity and eaqulity ( a>b==c and c==b>a case)
+
+--- TEST INPUTS ---
+var x;
+var rand = 10;
+x = 5 + -3.14 * (5 + 2 * -mine_variable) <= rand;
+
+2+3;
+
+x = rand+1;
+
+---
+if(2>4){
+var x;
+x = 5-3;
+}
 */

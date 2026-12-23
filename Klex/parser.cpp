@@ -50,6 +50,38 @@ void operatorNode::print(int depth) const {
 	}
 }
 
+void ifNode::print(int depth) const {
+	std::string indent(depth * 2, ' ');
+
+	if (condition) {
+		std::cout << indent << "IF: \n";
+		condition->print(depth + 1);
+	}
+	else {
+		std::cout << indent << ":\n";
+	}
+
+	if (content.size()>0) {
+		std::cout << indent << "CONTENT: \n";
+		for (const std::unique_ptr<Node>& statement : content) {
+			if (statement) {
+				statement->print(depth + 1);
+				std::cout << "\n     --- + --- \n\n";
+			}
+			else
+				std::cout << "nothing to print!\n\n     --- + --- \n\n";
+		}
+	}
+	else {
+		std::cout << indent << "NO CONTENT:\n";
+	}
+
+	if (fallback) {
+		std::cout << indent << "ELSE ";
+		fallback->print(depth);
+	}
+}
+
 void variableDeclarationNode::print(int depth) const {
 	std::string indent(depth * 2, ' ');
 
@@ -150,7 +182,7 @@ TOKEN Parser::expect(TOKEN_TYPE type, const std::string& what) {
 void Parser::start() {
 	while (!checkTokenType(TOKEN_TYPE::END_OF_FILE)) {
 		program->roots.push_back(parseStatement());;
-		current++;
+		expect(TOKEN_TYPE::SEMICOLON, "semicolon");
 	}
 
 	if (debug) {
@@ -176,8 +208,49 @@ std::unique_ptr<Node> Parser::parseStatement() {
 		statementRoot = std::move(temp);
 		break;
 	}
-	case TOKEN_TYPE::IF:
+	case TOKEN_TYPE::IF: {
+		advance();
+		expect(TOKEN_TYPE::LPAREN, "(");
+		std::unique_ptr<ifNode> temp = std::make_unique<ifNode>(parseComparison());
+		expect(TOKEN_TYPE::RPAREN, ")");
+
+		if (checkTokenType(TOKEN_TYPE::LBRACE)) {
+			advance();
+			while (!checkTokenType(TOKEN_TYPE::RBRACE)) {
+				temp->content.push_back(parseStatement());
+				expect(TOKEN_TYPE::SEMICOLON, "semicolon");
+			}
+			advance();
+		}
+		else {
+			if (!checkTokenType(TOKEN_TYPE::SEMICOLON)) {
+				temp->content.push_back(parseStatement());
+				expect(TOKEN_TYPE::SEMICOLON, "semicolon");
+			}
+		}
+
+		//if (checkTokenType(TOKEN_TYPE::ELSE)) {
+		//	advance();
+		//	if (checkTokenType(TOKEN_TYPE::LBRACE)) {
+		//		advance();
+		//		while (!checkTokenType(TOKEN_TYPE::RBRACE)) {
+		//			temp->content.push_back(parseStatement());
+		//			expect(TOKEN_TYPE::SEMICOLON, "semicolon");
+		//		}
+		//		advance();
+		//	}
+		//	else {
+		//		if (!checkTokenType(TOKEN_TYPE::SEMICOLON)) {
+		//			temp->content.push_back(parseStatement());
+		//			expect(TOKEN_TYPE::SEMICOLON, "semicolon");
+		//		}
+		//	}
+
+		//}
+
+		statementRoot = std::move(temp);
 		break;
+	}
 	case TOKEN_TYPE::DO:
 		break;
 	case TOKEN_TYPE::WHILE:
@@ -261,7 +334,7 @@ std::unique_ptr<Node> Parser::parseTerm() {
 std::unique_ptr<Node> Parser::parseFactor() {
 	if (checkTokenType(TOKEN_TYPE::LPAREN)) {
 		advance();//eats '('
-		std::unique_ptr<Node> factorRoot = parseExpresion();
+		std::unique_ptr<Node> factorRoot = parseComparison();
 		expect(TOKEN_TYPE::RPAREN, "a right paren");//eats ')'
 		return factorRoot;
 	}

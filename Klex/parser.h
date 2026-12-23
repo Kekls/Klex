@@ -41,7 +41,7 @@ struct identifierNode : public Node {
 };
 
 struct operatorNode : public Node {
-	std::string name = "OperatorNode";
+	std::string name = "operatorNode";
 	std::unique_ptr<Node> left;
 	std::unique_ptr<Node> right;
 	TOKEN_TYPE type;
@@ -52,6 +52,19 @@ struct operatorNode : public Node {
 		: left(std::move(left)), right(std::move(right)), type(type) {
 	}
 
+	void print(int depth = 0) const override;
+};
+
+struct ifNode : public Node {
+	std::string name = "ifNode";
+	std::unique_ptr<Node> condition;
+	std::vector<std::unique_ptr<Node>> content;
+	std::unique_ptr<Node> fallback;
+
+	ifNode(std::unique_ptr<Node> condition) {
+		this->condition = std::move(condition);
+	}
+	
 	void print(int depth = 0) const override;
 };
 
